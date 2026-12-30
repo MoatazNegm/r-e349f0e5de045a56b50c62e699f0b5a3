@@ -13,7 +13,8 @@ export const addPart = (store, jobId, sent) => {
     part.id = `part_${nextId++}`;
 
     // A part from stock needs enough free units. They are booked once, by finish().
-    if (part.source === 'STOCK' && part.stockRowId) {
+    // (a cancelled one holds nothing, so any quantity is accepted)
+    if (part.source === 'STOCK' && part.stockRowId && part.status !== 'CANCELLED') {
         const row = store.stock.find(r => r.id === part.stockRowId);
         if (row) {
             const available = (row.inStock || 0) - (row.reserved || 0);

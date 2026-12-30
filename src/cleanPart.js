@@ -14,7 +14,15 @@ const emptyish = (v) => v === null || v === undefined || v === '' || v === 0;
 export const cleanAddedPart = (p, receiptOnly) => {
     let lostSt = '', lostRq;
     const sentSt = own(p, 'status') ? canonStatus(p.status) : '';
-    if (receiptOnly) {
+    if (sentSt === 'CANCELLED' && p.source === 'STOCK' && p.stockRowId) {
+        // a cancelled part from a stock row is kept as cancelled and holds nothing
+        p.status = 'CANCELLED';
+        p.holdReleased = true;
+        if (receiptOnly) {
+            if (own(p, 'receivedQty') && p.receivedQty === '') delete p.receivedQty;
+            else if (own(p, 'receivedQty') && !isCleanZero(p.receivedQty)) { lostRq = p.receivedQty; delete p.receivedQty; }
+        } else if (own(p, 'receivedQty')) { if (!isZero(p.receivedQty)) lostRq = p.receivedQty; delete p.receivedQty; }
+    } else if (receiptOnly) {
         if (own(p, 'receivedQty') && p.receivedQty === '') delete p.receivedQty;
         else if (own(p, 'receivedQty') && !isCleanZero(p.receivedQty)) { lostRq = p.receivedQty; delete p.receivedQty; }
         if (own(p, 'status') && p.status !== null && p.status !== undefined && typeof p.status !== 'string') { lostSt = NON_TEXT_STATUS; delete p.status; }
